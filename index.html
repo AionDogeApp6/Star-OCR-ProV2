@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Star OCR Pro v2 — Suite Integral OCR, Matemáticas, Escritura, Inventario y Contaduría</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0a0c10;
+      --card: #121722;
+      --card-2: #192030;
+      --border: #273149;
+      --accent: #f59e0b;
+      --accent-2: #ff7a00;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --success: #10b981;
+      --blue: #3b82f6;
+      --purple: #8b5cf6;
+      --cyan: #06b6d4;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+      max-width: 860px;
+      margin: 0 auto;
+      line-height: 1.5;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #000;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.35rem;
+    }
+    .brand h1 { font-size: 1.25rem; color: var(--accent); }
+    .brand p { font-size: 0.78rem; color: var(--muted); }
+
+    .btn-manual {
+      background: var(--card-2);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    button, .file-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--border);
+      transition: transform 0.1s, opacity 0.2s;
+      text-align: center;
+    }
+
+    button:active, .file-label:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #000; }
+    .btn-camera { background: var(--blue); }
+    .btn-analyze { background: var(--purple); }
+    .btn-inspire { background: #0891b2; }
+    .btn-pdf { background: #dc2626; }
+    .btn-word { background: #2563eb; }
+    .btn-excel { background: #16a34a; }
+    .btn-share { background: #6d28d9; }
+
+    input[type="file"] { display: none; }
+
+    select, input[type="text"], textarea {
+      width: 100%;
+      background: #0a0c10;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
+
+    textarea {
+      min-height: 170px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-top: 8px;
+      font-size: 0.88rem;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    #previewContainer { display: none; margin-top: 10px; text-align: center; }
+    #previewImg, #procCanvas {
+      max-width: 100%;
+      max-height: 250px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+    }
+
+    .progress-wrap { display: none; margin-top: 10px; }
+    .progress-bar {
+      width: 100%; height: 10px;
+      background: #07080b;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s; }
+    #statusText { font-size: 0.82rem; color: var(--muted); margin-top: 6px; text-align: center; }
+
+    .option-panel {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .report-box {
+      background: #0a0c10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .prose-box {
+      background: #0a0c10;
+      border: 1px solid var(--cyan);
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 10px;
+      font-size: 0.96rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      max-height: 420px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 999;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      max-width: 760px;
+      margin: 20px auto;
+      padding: 18px;
+    }
+    .modal h2 { color: var(--accent); margin-bottom: 10px; font-size: 1.2rem; }
+    .modal h3 { color: #fff; margin: 12px 0 6px; font-size: 0.98rem; }
+    .modal p, .modal li { font-size: 0.86rem; color: var(--muted); margin-bottom: 4px; }
+    .modal ul { padding-left: 18px; }
+    .modal-close { background: var(--danger); margin-top: 14px; width: 100%; }
+
+    .note { font-size: 0.76rem; color: var(--muted); margin-top: 8px; text-align: center; }
+
+    @media (max-width: 540px) {
+      .btn-grid, .btn-grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+      <div class="brand-icon">★</div>
+      <div>
+        <h1>Star OCR Pro <span style="font-size:0.75rem; color:var(--success);">v2.0</span></h1>
+        <p>OCR, Solucionador Matemático, Inspiración Literaria, Inventario y Contaduría</p>
+      </div>
+    </div>
+    <button class="btn-manual" id="openManualBtn">📖 Manual de Usuario</button>
+  </header>
+
+  <!-- 1. CAPTURA Y MODO DE TRABAJO -->
+  <div class="card">
+    <div class="section-title">1. Captura de Imagen y Sección de Trabajo</div>
+
+    <label for="profileSelect" style="font-size:0.82rem; color:var(--muted);">Selecciona la sección o modo:</label>
+    <select id="profileSelect" style="margin: 4px 0 8px;">
+      <option value="auto">🔄 Auto-Detección Multidisciplinaria</option>
+      <option value="matematicas">🧮 Solucionador Matemático (Sumas, Restas, Mult., Div. y Problemas)</option>
+      <option value="inspiracion">✍️ Inspiración para Escritores (Desarrollo de 500 o 1,000 palabras)</option>
+      <option value="inventario">📦 Inventario (Notas de Entrega, Despacho y Soporte — Entradas/Salidas)</option>
+      <option value="contaduria">💼 Administración y Contaduría (Bauches, Facturas, Captures, Nómina, Gastos y Pagos)</option>
+      <option value="codigo">💻 Código y Web (HTML, CSS, JS, Python, C++)</option>
+      <option value="telecom">📡 Binario, Código Morse y Telecomunicaciones</option>
+      <option value="ciencias">🔬 Ciencias (Química, Medicina, Astronomía, Tierra e Historia)</option>
+    </select>
+
+    <!-- Panel Opcional: Inspiración para Escritores -->
+    <div class="option-panel" id="inspirePanel">
+      <div style="font-size:0.85rem; font-weight:700; color:var(--cyan); margin-bottom:6px;">
+        Configuración de Inspiración Literaria
+      </div>
+      <div class="btn-grid" style="margin-bottom:8px;">
+        <div>
+          <label style="font-size:0.78rem; color:var(--muted);">Extensión objetivo:</label>
+          <select id="wordTargetSelect">
+            <option value="500">500 palabras aprox.</option>
+            <option value="1000">1,000 palabras aprox.</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.78rem; color:var(--muted);">Enfoque narrativo:</label>
+          <select id="writingToneSelect">
+            <option value="narrativo">Narrativo / Ficción</option>
+            <option value="reflexivo">Reflexivo / Ensayo</option>
+            <option value="descriptivo">Descriptivo / Escénico</option>
+          </select>
+        </div>
+      </div>
+      <button id="generateInspireBtn" class="btn-inspire" style="width:100%;">
+        ✨ Generar Texto de Inspiración (500 / 1,000 palabras)
+      </button>
+    </div>
+
+    <!-- Panel Opcional: Solucionador Matemático -->
+    <div class="option-panel" id="mathPanel">
+      <div style="font-size:0.85rem; font-weight:700; color:var(--accent); margin-bottom:6px;">
+        Configuración de Solución Matemática
+      </div>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
+        Escribe o escanea sumas, restas, multiplicaciones, divisiones o enunciados de problemas (ej: <em>"Se compraron 15 sacos a $12 y se vendieron 8, ¿cuántos quedan y cuánto se facturó?"</em>).
+      </p>
+      <button id="solveMathBtn" class="btn-primary" style="width:100%;">
+        🧮 Resolver Operaciones y Problemas Matemáticos
+      </button>
+    </div>
+
+    <div class="btn-grid" style="margin-top:10px;">
+      <label class="file-label" for="fileInput">📁 Subir Imagen</label>
+      <input type="file" id="fileInput" accept="image/*">
+
+      <label class="file-label btn-camera" for="cameraInput">📷 Tomar Foto</label>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment">
+    </div>
+
+    <label class="checkbox-row">
+      <input type="checkbox" id="enhanceCheck" checked>
+      Mejorar contraste y escala de grises automáticamente antes del OCR
+    </label>
+
+    <div id="previewContainer">
+      <img id="previewImg" alt="Vista previa">
+      <canvas id="procCanvas" style="display:none;"></canvas>
+    </div>
+
+    <button id="scanBtn" class="btn-primary" style="width:100%; margin-top:12px;" disabled>
+      🔍 Escanear Imagen con Star OCR Pro
+    </button>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div id="statusText">Esperando instrucción...</div>
+    </div>
+  </div>
+
+  <!-- 2. EDITOR Y SALIDA ESPECIALIZADA -->
+  <div class="card">
+    <div class="section-title">
+      <span>2. Texto Base / Extraído (Editable)</span>
+      <span id="detectedBadge" style="font-size:0.75rem; color:var(--success);"></span>
+    </div>
+
+    <input type="text" id="docTitle" placeholder="Título del documento" value="Star_OCR_Pro_Documento">
+    <textarea id="ocrResult" placeholder="Aquí aparece el texto escaneado o la idea/problema/nota que escribas. Luego usa los botones de abajo según la sección elegida."></textarea>
+
+    <div class="btn-grid" style="margin-top:8px; margin-bottom:0;">
+      <button id="analyzeBtn" class="btn-analyze">⚙️ Procesar Sección Seleccionada</button>
+      <button id="cleanBtn">✨ Limpiar Gramática y Espacios</button>
+    </div>
+
+    <div class="report-box" id="analysisReport">Selecciona una sección (Matemáticas, Inspiración, Inventario, Contaduría, Código, Telecom o Ciencias) y pulsa "Procesar Sección Seleccionada" para ver los resultados ordenados aquí.</div>
+
+    <div class="prose-box" id="inspirationOutput"></div>
+    <div id="wordCountLabel" style="font-size:0.78rem; color:var(--cyan); margin-top:6px; display:none;"></div>
+  </div>
+
+  <!-- 3. EXPORTAR Y COMPARTIR -->
+  <div class="card">
+    <div class="section-title">3. Exportar a PDF, Word o Excel</div>
+    <label class="checkbox-row" style="margin-bottom:10px; margin-top:0;">
+      <input type="checkbox" id="includeReportCheck" checked>
+      Incluir el resultado procesado / análisis / inspiración dentro del archivo exportado
+    </label>
+
+    <div class="btn-grid-3">
+      <button class="btn-pdf" id="dlPdf">📄 Descargar PDF</button>
+      <button class="btn-word" id="dlWord">📝 Descargar Word</button>
+      <button class="btn-excel" id="dlExcel">📊 Descargar Excel</button>
+    </div>
+
+    <div class="section-title" style="margin-top:14px;">4. Compartir Archivo Directo</div>
+    <div class="btn-grid-3">
+      <button class="btn-share" id="shPdf">📤 Enviar PDF</button>
+      <button class="btn-share" id="shWord">📤 Enviar Word</button>
+      <button class="btn-share" id="shExcel">📤 Enviar Excel</button>
+    </div>
+    <p class="note">Procesamiento 100% local en tu navegador. Compatible con compartir en WhatsApp, correo o descarga directa.</p>
+  </div>
+
+  <!-- MANUAL DE USUARIO -->
+  <div class="modal-backdrop" id="manualModal">
+    <div class="modal">
+      <h2>★ Manual de Usuario — Star OCR Pro v2.0</h2>
+      <p>Star OCR Pro combina reconocimiento óptico de caracteres (OCR) con módulos especializados para cálculo, creación literaria, control de inventario y contaduría administrativa.</p>
+
+      <h3>1. Solucionador Matemático (Solo al elegir esta opción)</h3>
+      <ul>
+        <li>Resuelve operaciones de <strong>suma, resta, multiplicación, división</strong>, paréntesis y potencias.</li>
+        <li>Analiza enunciados de <strong>problemas numéricos</strong>: extrae cantidades, precios o valores y calcula totales, diferencias, repartos o saldos restantes.</li>
+      </ul>
+
+      <h3>2. Sección Inspiración para Escritores (500 o 1,000 palabras)</h3>
+      <ul>
+        <li>Toma un texto base, escena o idea (escaneada o escrita) y desarrolla un texto coherente y gramaticalmente cuidado de <strong>500 o 1,000 palabras</strong> según el tono elegido (<em>Narrativo</em>, <em>Reflexivo</em> o <em>Descriptivo</em>).</li>
+      </ul>
+
+      <h3>3. Sección Inventario (Notas de Entrega, Despacho y Soporte)</h3>
+      <ul>
+        <li>Ordena en limpio <strong>notas de entrega, despacho y soporte</strong>.</li>
+        <li>Clasifica y contabiliza <strong>Entradas</strong>, <strong>Salidas</strong> y <strong>Existencia / Saldo neto</strong>, dejando los datos listos para descargar o compartir en Excel, Word o PDF.</li>
+      </ul>
+
+      <h3>4. Sección Administración y Contaduría</h3>
+      <ul>
+        <li>Evalúa y contabiliza <strong>bauches, facturas, captures/comprobantes, nómina, gasto interno, gasto externo bruto, pagos y pagos pendientes</strong>.</li>
+        <li>Agrupa los montos por concepto, calcula totales pagados vs. pendientes y genera un resumen contable ordenado.</li>
+      </ul>
+
+      <h3>5. Otras Capacidades Técnicas y Académicas</h3>
+      <ul>
+        <li>Detecta y decodifica <strong>Binario (8 bits)</strong> y <strong>Código Morse</strong>, identifica sintaxis de <strong>HTML, CSS, JavaScript, Python y C++</strong>, y reconoce términos de <strong>Química, Medicina, Astronomía, Ciencias de la Tierra e Historia</strong>.</li>
+      </ul>
+
+      <button class="modal-close" id="closeManualBtn">Cerrar Manual</button>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const cameraInput = document.getElementById('cameraInput');
+    const previewContainer = document.getElementById('previewContainer');
+    const previewImg = document.getElementById('previewImg');
+    const procCanvas = document.getElementById('procCanvas');
+    const enhanceCheck = document.getElementById('enhanceCheck');
+    const profileSelect = document.getElementById('profileSelect');
+    const inspirePanel = document.getElementById('inspirePanel');
+    const mathPanel = document.getElementById('mathPanel');
+    const scanBtn = document.getElementById('scanBtn');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressFill = document.getElementById('progressFill');
+    const statusText = document.getElementById('statusText');
+    const ocrResult = document.getElementById('ocrResult');
+    const docTitle = document.getElementById('docTitle');
+    const analysisReport = document.getElementById('analysisReport');
+    const inspirationOutput = document.getElementById('inspirationOutput');
+    const wordCountLabel = document.getElementById('wordCountLabel');
+    const detectedBadge = document.getElementById('detectedBadge');
+    const includeReportCheck = document.getElementById('includeReportCheck');
+
+    const manualModal = document.getElementById('manualModal');
+    document.getElementById('openManualBtn').addEventListener('click', () => manualModal.style.display = 'block');
+    document.getElementById('closeManualBtn').addEventListener('click', () => manualModal.style.display = 'none');
+    manualModal.addEventListener('click', (e) => { if (e.target === manualModal) manualModal.style.display = 'none'; });
+
+    function updateModePanels() {
+      const val = profileSelect.value;
+      inspirePanel.style.display = val === 'inspiracion' ? 'block' : 'none';
+      mathPanel.style.display = val === 'matematicas' ? 'block' : 'none';
+      if (val !== 'inspiracion') {
+        inspirationOutput.style.display = 'none';
+        wordCountLabel.style.display = 'none';
+      }
+    }
+    profileSelect.addEventListener('change', updateModePanels);
+    updateModePanels();
+
+    let loadedImage = null;
+
+    function handleImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImage = img;
+          previewImg.src = ev.target.result;
+          previewContainer.style.display = 'block';
+          scanBtn.disabled = false;
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    fileInput.addEventListener('change', handleImage);
+    cameraInput.addEventListener('change', handleImage);
+
+    function prepareImageSource() {
+      if (!enhanceCheck.checked) return loadedImage;
+      const ctx = procCanvas.getContext('2d');
+      procCanvas.width = loadedImage.width;
+      procCanvas.height = loadedImage.height;
+      ctx.drawImage(loadedImage, 0, 0);
+
+      const imgData = ctx.getImageData(0, 0, procCanvas.width, procCanvas.height);
+      const d = imgData.data;
+      const contrast = 1.45;
+      const factor = (259 * (contrast * 100 + 255)) / (255 * (259 - contrast * 100));
+
+      for (let i = 0; i < d.length; i += 4) {
+        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const c = Math.max(0, Math.min(255, factor * (gray - 128) + 128));
+        d[i] = d[i + 1] = d[i + 2] = c;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return procCanvas;
+    }
+
+    scanBtn.addEventListener('click', async () => {
+      if (!loadedImage) return;
+      scanBtn.disabled = true;
+      progressWrap.style.display = 'block';
+      progressFill.style.width = '5%';
+      statusText.textContent = 'Cargando Star OCR Pro...';
+
+      try {
+        const source = prepareImageSource();
+        const worker = await Tesseract.createWorker(['spa', 'eng'], 1, {
+          logger: (m) => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round(m.progress * 100);
+              progressFill.style.width = `${pct}%`;
+              statusText.textContent = `Leyendo imagen: ${pct}%`;
+            } else {
+              statusText.textContent = `Estado: ${m.status}...`;
+            }
+          }
+        });
+        const { data: { text } } = await worker.recognize(source);
+        await worker.terminate();
+        ocrResult.value = text.trim();
+        progressFill.style.width = '100%';
+        statusText.textContent = '✅ Imagen leída. Listo para procesar según la sección elegida.';
+      } catch (err) {
+        console.error(err);
+        statusText.textContent = '❌ Error al leer la imagen. Revisa la conexión para cargar el motor.';
+      } finally {
+        scanBtn.disabled = false;
+      }
+    });
+
+// Limpieza gramatical básica
+    document.getElementById('cleanBtn').addEventListener('click', () => {
+      let t = ocrResult.value
+        .replace(/[ \t]+/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(/ \./g, '.')
+        .replace(/ ,/g, ',')
+        .replace(/([.,;:])([^\s\d])/g, '$1 $2')
+        .trim();
+      if (t.length > 0) {
+        t = t.charAt(0).toUpperCase() + t.slice(1);
+      }
+      ocrResult.value = t;
+    });
+
+    // 1. SOLUCIONADOR MATEMÁTICO (operaciones y problemas)
+    function safeEval(expr) {
+      const cleaned = expr
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/\^/g, '**')
+        .replace(/[^0-9+\-*/().\s*]/g, '');
+      if (!/[0-9]/.test(cleaned) || !/[+\-*/]/.test(cleaned)) return null;
+      try {
+        const res = Function(`"use strict"; return (${cleaned})`)();
+        if (typeof res === 'number' && isFinite(res)) return Number(res.toFixed(6));
+      } catch (_) {}
+      return null;
+    }
+
+    function solveMathSection(text) {
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const out = ['=== SOLUCIONADOR MATEMÁTICO STAR OCR PRO ==='];
+
+      // Operaciones directas
+      const opLines = [];
+      for (const line of lines) {
+        const candidate = line.split('=')[0].trim();
+        const val = safeEval(candidate);
+        if (val !== null) {
+          opLines.push(`• ${candidate} = ${val}`);
+        }
+      }
+      if (opLines.length > 0) {
+        out.push('\n[OPERACIONES DIRECTAS RESUELTAS]');
+        out.push(...opLines);
+      }
+
+      // Análisis de problemas en texto
+      const nums = (text.match(/-?\d+(?:[.,]\d+)?/g) || [])
+        .map(n => parseFloat(n.replace(',', '.')))
+        .filter(n => !isNaN(n));
+
+      if (nums.length >= 2) {
+        out.push('\n[ANÁLISIS DE PROBLEMA Y VALORES NUMÉRICOS]');
+        out.push(`• Números identificados en el enunciado: ${nums.join(', ')}`);
+        const lower = text.toLowerCase();
+
+        // Caso típico: cantidad x precio unitario
+        if (/(precio|cuesta|vale|a \$|a bs|usd|unitario|cada)/.test(lower) && nums.length >= 2) {
+          const prod = Number((nums[0] * nums[1]).toFixed(4));
+          out.push(`• Cálculo de producto (${nums[0]} × ${nums[1]}): ${prod}`);
+          if (nums.length >= 3) {
+            const diff = Number((nums[2] - prod).toFixed(4));
+            out.push(`• Diferencia frente al tercer valor (${nums[2]} - ${prod}): ${diff}`);
+          }
+        }
+
+        // Suma y diferencia general
+        const sumAll = Number(nums.reduce((a, b) => a + b, 0).toFixed(4));
+        const diffFirstTwo = Number((nums[0] - nums[1]).toFixed(4));
+        const divFirstTwo = nums[1] !== 0 ? Number((nums[0] / nums[1]).toFixed(4)) : 'Indefinida (división entre 0)';
+        out.push(`• Suma total de valores: ${sumAll}`);
+        out.push(`• Resta entre los dos primeros valores (${nums[0]} - ${nums[1]}): ${diffFirstTwo}`);
+        out.push(`• División entre los dos primeros valores (${nums[0]} ÷ ${nums[1]}): ${divFirstTwo}`);
+      }
+
+      if (out.length === 1) {
+        out.push('• No se detectaron expresiones numéricas o problemas con al menos dos valores. Verifica el texto.');
+      }
+      return out.join('\n');
+    }
+
+    // 2. INSPIRACIÓN PARA ESCRITORES (500 o 1,000 palabras)
+    function generateInspirationSection(seedText, targetWords, tone) {
+      const base = (seedText || 'Un umbral silencioso donde cada decisión abre un camino nuevo').trim().replace(/\s+/g, ' ');
+      const toneStyle = {
+        narrativo: {
+          intro: `La escena arranca con una certeza difícil de ignorar: "${base}". Quien observa el momento comprende que detrás de cada gesto cotidiano se oculta una historia que pide ser contada con calma, pulso firme y verdad.`,
+          p1: `Al avanzar, los detalles dejan de ser simples adornos y se convierten en pistas esenciales. El espacio, la luz, el ritmo de las palabras y la tensión silenciosa entre lo que se dice y lo que se calla sostienen el avance de la trama.`,
+          p2: `Cada obstáculo pone a prueba la determinación de los personajes. No se trata solo de resolver lo inmediato, sino de asumir el costo de lo elegido y descubrir qué parte de uno mismo cambia cuando el entorno exige una respuesta clara.`,
+          p3: `A medida que la secuencia se desarrolla, los hilos sueltos comienzan a entrelazarse. Lo que parecía un detalle menor cobra sentido en un giro sereno pero decisivo, transformando la perspectiva de quienes participan en el relato.`,
+          outro: `Al cierre de este tramo, la idea inicial de "${base}" ya no suena igual: ahora carga con el peso de la experiencia recorrida y deja abierta la puerta hacia el siguiente capítulo con claridad y propósito.`
+        },
+        reflexivo: {
+          intro: `Partir de "${base}" invita a detener la prisa y examinar el fondo del asunto. En tiempos saturados de ruido, detenerse a ordenar el pensamiento permite distinguir lo urgente de lo verdaderamente esencial.`,
+          p1: `Toda construcción duradera exige método, paciencia y criterio propio. Cuando se observa un problema o una idea desde distintos ángulos, aparecen conexiones que pasan inadvertidas en una lectura superficial.`,
+          p2: `La coherencia no nace de la improvisación constante, sino de la disciplina cotidiana de revisar, depurar y dar sentido a cada paso. Reconocer límites y oportunidades fortalece el juicio y evita decisiones precipitadas.`,
+          p3: `Más allá de los resultados visibles, el proceso de transformar una intuición en una estructura sólida educa la mirada y aporta estabilidad frente a los cambios inevitables del contexto.`,
+          outro: `Así, la premisa "${base}" se consolida como un punto de partida útil para orientar acciones futuras, sostener el enfoque y escribir con mayor lucidez.`
+        },
+        descriptivo: {
+          intro: `Frente a "${base}", el paisaje se despliega con nitidez: contrastes de luz y sombra, texturas marcadas por el tiempo y un ambiente cargado de matices que captan la atención desde el primer instante.`,
+          p1: `Cada elemento ocupa un lugar preciso en el cuadro. Los bordes, los sonidos cercanos y la quietud del entorno construyen una atmósfera tangible donde cada detalle aporta profundidad y carácter.`,
+          p2: `Al recorrer la escena con detenimiento, se perciben los cambios sutiles del ambiente: el movimiento del aire, la temperatura del lugar y la presencia constante de lo que permanece firme pese al paso de las horas.`,
+          p3: `La composición gana fuerza cuando se equilibra el conjunto con los pequeños rasgos que definen su identidad, logrando que el lector visualice el escenario sin necesidad de exageraciones.`,
+          outro: `La imagen asociada a "${base}" queda fijada como una postal vívida, serena y completa, lista para servir de base a una historia más amplia.`
+        }
+      };
+
+      const pack = toneStyle[tone] || toneStyle.narrativo;
+      const blocks = [pack.intro, pack.p1, pack.p2, pack.p3, pack.outro];
+      const paragraphs = [];
+      let totalWords = 0;
+
+      let idx = 0;
+      while (totalWords < targetWords) {
+        const template = blocks[idx % blocks.length];
+        const variation = idx >= blocks.length
+          ? `${template} (Profundización ${Math.floor(idx / blocks.length) + 1} sobre "${base}", manteniendo el hilo central con precisión y continuidad.)`
+          : template;
+        paragraphs.push(variation);
+        totalWords = paragraphs.join('\n\n').trim().split(/\s+/).filter(Boolean).length;
+        idx++;
+        if (idx > 60) break;
+      }
+
+      const fullProse = paragraphs.join('\n\n');
+      return { prose: fullProse, wordCount: totalWords };
+    }
+
+    // 3. SECCIÓN INVENTARIO (Notas de Entrega, Despacho y Soporte — Entradas/Salidas)
+    function processInventorySection(text) {
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const entradas = [];
+      const salidas = [];
+      const soportes = [];
+      let sumEntradas = 0;
+      let sumSalidas = 0;
+
+      for (const line of lines) {
+        const lower = line.toLowerCase();
+        const nums = (line.match(/\b\d+(?:[.,]\d+)?\b/g) || []).map(n => parseFloat(n.replace(',', '.')));
+        const qty = nums.length > 0 ? nums[0] : 1;
+
+        if (/(entrada|compra|ingreso|recibido|abastecimiento|carga)/.test(lower)) {
+          entradas.push({ line, qty });
+          sumEntradas += qty;
+        } else if (/(salida|despacho|entrega|enviado|vendido|retiro)/.test(lower)) {
+          salidas.push({ line, qty });
+          sumSalidas += qty;
+        } else if (/(soporte|nota|guia|guía|control|observaci[oó]n|pendiente)/.test(lower)) {
+          soportes.push(line);
+        } else if (nums.length > 0) {
+          entradas.push({ line, qty });
+          sumEntradas += qty;
+        } else {
+          soportes.push(line);
+        }
+      }
+
+      const saldoNeto = Number((sumEntradas - sumSalidas).toFixed(2));
+      const out = ['=== INVENTARIO: NOTAS DE ENTREGA, DESPACHO Y SOPORTE ==='];
+      out.push(`• Total Unidades de Entrada: ${sumEntradas}`);
+      out.push(`• Total Unidades de Salida / Despacho: ${sumSalidas}`);
+      out.push(`• Existencia / Balance Neto de Unidades: ${saldoNeto}`);
+
+      out.push('\n[ENTRADAS / RECEPCIÓN]');
+      out.push(entradas.length ? entradas.map(e => `  + [ENTRADA | Cant: ${e.qty}] ${e.line}`).join('\n') : '  (Sin entradas detectadas)');
+
+      out.push('\n[SALIDAS / DESPACHO Y ENTREGA]');
+      out.push(salidas.length ? salidas.map(s => `  - [SALIDA  | Cant: ${s.qty}] ${s.line}`).join('\n') : '  (Sin salidas/despachos detectados)');
+
+      out.push('\n[NOTAS DE SOPORTE Y REFERENCIA]');
+      out.push(soportes.length ? soportes.map(sp => `  * [SOPORTE] ${sp}`).join('\n') : '  (Sin notas adicionales)');
+
+      return out.join('\n');
+    }
+
+    // 4. SECCIÓN ADMINISTRACIÓN Y CONTADURÍA
+    function processAccountingSection(text) {
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const cats = {
+        bauches: 0,
+        facturas: 0,
+        captures: 0,
+        nomina: 0,
+        gastoInterno: 0,
+        gastoExternoBruto: 0,
+        pagos: 0,
+        pagosPendientes: 0,
+        otros: 0
+      };
+      const detalle = [];
+
+      for (const line of lines) {
+        const lower = line.toLowerCase();
+        const numMatches = line.match(/\d[\d.,]*/g);
+        if (!numMatches) {
+          detalle.push(`• [REGISTRO] ${line}`);
+          continue;
+        }
+        const rawNum = numMatches[numMatches.length - 1];
+        const amount = parseFloat(rawNum.replace(/\./g, '').replace(',', '.'));
+        if (isNaN(amount)) continue;
+
+        let tag = 'OTROS';
+        if (/bauch|voucher|pos|punto/.test(lower)) { cats.bauches += amount; tag = 'BAUCHE'; }
+        else if (/fact|invoice|recibo/.test(lower)) { cats.facturas += amount; tag = 'FACTURA'; }
+        else if (/captur|comprob|transfer|pago m[oó]vil|zelle/.test(lower)) { cats.captures += amount; tag = 'CAPTURE/COMPROB.'; }
+        else if (/n[oó]mina|sueldo|salario|comisi[oó]n/.test(lower)) { cats.nomina += amount; tag = 'NÓMINA'; }
+        else if (/pendiente|por pagar|deuda|cr[eé]dito|saldo/.test(lower)) { cats.pagosPendientes += amount; tag = 'PAGO PENDIENTE'; }
+        else if (/gasto interno|caja chica|insumo interno/.test(lower)) { cats.gastoInterno += amount; tag = 'GASTO INTERNO'; }
+        else if (/gasto externo|bruto|proveedor|flete|impuesto/.test(lower)) { cats.gastoExternoBruto += amount; tag = 'GASTO EXTERNO BRUTO'; }
+        else if (/pagado|abonado|cancelado|pago/.test(lower)) { cats.pagos += amount; tag = 'PAGO REALIZADO'; }
+        else { cats.otros += amount; }
+
+        detalle.push(`• [${tag}] ${line}  --> Monto: ${amount.toFixed(2)}`);
+      }
+
+      const totalEgresos = cats.nomina + cats.gastoInterno + cats.gastoExternoBruto + cats.pagosPendientes + cats.otros;
+      const totalRespaldos = cats.bauches + cats.facturas + cats.captures + cats.pagos;
+
+      const out = ['=== ADMINISTRACIÓN Y CONTADURÍA — RESUMEN CONTABLE ==='];
+      out.push(`• Bauches: ${cats.bauches.toFixed(2)}`);
+      out.push(`• Facturas: ${cats.facturas.toFixed(2)}`);
+      out.push(`• Captures / Comprobantes: ${cats.captures.toFixed(2)}`);
+      out.push(`• Nómina: ${cats.nomina.toFixed(2)}`);
+      out.push(`• Gasto Interno: ${cats.gastoInterno.toFixed(2)}`);
+      out.push(`• Gasto Externo Bruto: ${cats.gastoExternoBruto.toFixed(2)}`);
+      out.push(`• Pagos Registrados: ${cats.pagos.toFixed(2)}`);
+      out.push(`• Pagos Pendientes: ${cats.pagosPendientes.toFixed(2)}`);
+      out.push(`• Otros Montos: ${cats.otros.toFixed(2)}`);
+      out.push('----------------------------------------------');
+      out.push(`• Total Respaldos / Pagos / Bauches / Facturas: ${totalRespaldos.toFixed(2)}`);
+      out.push(`• Total Gastos / Nómina / Pendientes / Otros: ${totalEgresos.toFixed(2)}`);
+      out.push(`• Balance Contable (Respaldos - Egresos/Pendientes): ${(totalRespaldos - totalEgresos).toFixed(2)}`);
+
+      if (detalle.length > 0) {
+        out.push('\n[DETALLE CLASIFICADO]');
+        out.push(...detalle);
+      }
+      return out.join('\n');
+    }
+
+// Procesamiento principal según sección
+    function runSelectedSection() {
+      const mode = profileSelect.value;
+      const text = ocrResult.value.trim();
+
+      if (mode === 'inspiracion') {
+        const target = parseInt(document.getElementById('wordTargetSelect').value, 10);
+        const tone = document.getElementById('writingToneSelect').value;
+        const { prose, wordCount } = generateInspirationSection(text, target, tone);
+        inspirationOutput.style.display = 'block';
+        inspirationOutput.textContent = prose;
+        wordCountLabel.style.display = 'block';
+        wordCountLabel.textContent = `Palabras generadas: ${wordCount} (Objetivo: ${target})`;
+        analysisReport.textContent = `Sección Inspiración lista (${wordCount} palabras). Puedes leerla abajo o exportarla a PDF, Word o Excel.`;
+        detectedBadge.textContent = `Inspiración (${target} palabras)`;
+        return prose;
+      }
+
+      inspirationOutput.style.display = 'none';
+      wordCountLabel.style.display = 'none';
+
+      if (!text) {
+        analysisReport.textContent = 'Primero escanea una imagen o escribe contenido en el editor.';
+        return '';
+      }
+
+      if (mode === 'matematicas') {
+        detectedBadge.textContent = 'Solucionador Matemático';
+        const res = solveMathSection(text);
+        analysisReport.textContent = res;
+        return res;
+      }
+
+      if (mode === 'inventario') {
+        detectedBadge.textContent = 'Inventario (Entradas / Salidas)';
+        const res = processInventorySection(text);
+        analysisReport.textContent = res;
+        return res;
+      }
+
+      if (mode === 'contaduria') {
+        detectedBadge.textContent = 'Administración y Contaduría';
+        const res = processAccountingSection(text);
+        analysisReport.textContent = res;
+        return res;
+      }
+
+      // Auto-detección / Código / Telecom / Ciencias
+      const lines = text.split('\n').filter(l => l.trim().length > 0);
+      const words = text.split(/\s+/).filter(Boolean);
+      const report = [
+        `=== ANÁLISIS STAR OCR PRO (${profileSelect.options[profileSelect.selectedIndex].text}) ===`,
+        `Líneas: ${lines.length} | Palabras: ${words.length} | Caracteres: ${text.length}`
+      ];
+
+      const binMatches = text.match(/\b[01]{8}\b/g);
+      if (binMatches) {
+        report.push(`\n[BINARIO DECODIFICADO]: ${binMatches.map(b => String.fromCharCode(parseInt(b, 2))).join('')}`);
+      }
+
+      const MORSE = {
+        '.-':'A','-...':'B','-.-.':'C','-..':'D','.':'E','..-.':'F','--.':'G','....':'H','..':'I','.---':'J',
+        '-.-':'K','.-..':'L','--':'M','-.':'N','---':'O','.--.':'P','--.-':'Q','.-.':'R','...':'S','-':'T',
+        '..-':'U','...-':'V','.--':'W','-..-':'X','-.--':'Y','--..':'Z',
+        '-----':'0','.----':'1','..---':'2','...--':'3','....-':'4','.....':'5','-....':'6','--...':'7','---..':'8','----.':'9'
+      };
+      const morseTokens = text.replace(/[·•]/g, '.').replace(/[—–]/g, '-').trim().split(/\s+/);
+      if (morseTokens.filter(t => t === '/' || MORSE[t]).length >= 2) {
+        report.push(`\n[CÓDIGO MORSE DECODIFICADO]: ${morseTokens.map(t => t === '/' ? ' ' : (MORSE[t] || '')).join('')}`);
+      }
+
+      const langs = [];
+      if (/<!DOCTYPE html|<html|<div|<script|<body|<head/i.test(text)) langs.push('HTML');
+      if (/\{[\s\S]*?:[\s\S]*?;[\s\S]*?\}/.test(text)) langs.push('CSS');
+      if (/\b(const|let|var|function|console\.log|document\.getElementById)\b/.test(text)) langs.push('JavaScript');
+      if (/\b(def |import |from |print\(|elif )\b/.test(text)) langs.push('Python');
+      if (/(#include\s*<|std::|cout\s*<<|int\s+main\s*\()/.test(text)) langs.push('C / C++');
+      if (langs.length) report.push(`\n[LENGUAJES DETECTADOS]: ${langs.join(', ')}`);
+
+      const sci = text.match(/\b(H2O|CO2|NaCl|O2|pH|mg|ml|mmHg|BPM|años luz|UA|Richter|Hz|MHz|GHz)\b/gi);
+      if (sci) report.push(`\n[TÉRMINOS CIENTÍFICOS / TELECOM]: ${[...new Set(sci)].join(', ')}`);
+
+      detectedBadge.textContent = langs.length ? langs.join(' • ') : 'Análisis General';
+      const finalReport = report.join('\n');
+      analysisReport.textContent = finalReport;
+      return finalReport;
+    }
+
+    document.getElementById('analyzeBtn').addEventListener('click', runSelectedSection);
+    document.getElementById('generateInspireBtn').addEventListener('click', () => {
+      profileSelect.value = 'inspiracion';
+      updateModePanels();
+      runSelectedSection();
+    });
+    document.getElementById('solveMathBtn').addEventListener('click', () => {
+      profileSelect.value = 'matematicas';
+      updateModePanels();
+      runSelectedSection();
+    });
+
+    // Exportación a PDF, Word y Excel
+    function getFileName(ext) {
+      const raw = (docTitle.value || 'Star_OCR_Pro_Documento').trim().replace(/[^a-zA-Z0-9_\-]/g, '_');
+      return `${raw}.${ext}`;
+    }
+
+    function getExportContent() {
+      const baseText = ocrResult.value.trim();
+      const extraParts = [];
+
+      if (includeReportCheck.checked) {
+        if (inspirationOutput.style.display !== 'none' && inspirationOutput.textContent.trim()) {
+          extraParts.push(`--- INSPIRACIÓN LITERARIA ---\n${inspirationOutput.textContent.trim()}`);
+        } else if (analysisReport.textContent && !analysisReport.textContent.startsWith('Selecciona una sección')) {
+          extraParts.push(analysisReport.textContent.trim());
+        }
+      }
+
+      const combined = [baseText, ...extraParts].filter(Boolean).join('\n\n');
+      if (!combined) {
+        alert('No hay contenido para exportar.');
+        return null;
+      }
+      return combined;
+    }
+
+    function buildPdfBlob(content) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const title = docTitle.value || 'Star OCR Pro';
+      doc.setFontSize(14);
+      doc.text(`★ ${title}`, 14, 16);
+      doc.setFontSize(9.5);
+      const lines = doc.splitTextToSize(content, 182);
+      let y = 26;
+      lines.forEach(line => {
+        if (y > 282) { doc.addPage(); y = 16; }
+        doc.text(line, 14, y);
+        y += 5.5;
+      });
+      return doc.output('blob');
+    }
+
+    function buildWordBlob(content) {
+      const title = docTitle.value || 'Star OCR Pro';
+      const safeHtml = content
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>');
+      const docContent = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>${title}</title></head>
+        <body style="font-family: Arial, sans-serif; line-height: 1.55;">
+          <h2>★ ${title}</h2>
+          <div>${safeHtml}</div>
+        </body></html>`;
+      return new Blob(['\ufeff', docContent], { type: 'application/msword' });
+    }
+
+    function buildExcelBlob(content) {
+      const rows = content
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0)
+        .map(line => line.split(/\t|;|\||\s{2,}/).map(c => c.trim()));
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, 'Star_OCR_Pro');
+      const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      return new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function shareFile(blob, filename, mimeType) {
+      const file = new File([blob], filename, { type: mimeType });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ title: filename, text: `Generado con Star OCR Pro`, files: [file] });
+        } catch (err) {
+          if (err.name !== 'AbortError') downloadBlob(blob, filename);
+        }
+      } else {
+        downloadBlob(blob, filename);
+      }
+    }
+
+    document.getElementById('dlPdf').addEventListener('click', () => {
+      const c = getExportContent(); if (c) downloadBlob(buildPdfBlob(c), getFileName('pdf'));
+    });
+    document.getElementById('dlWord').addEventListener('click', () => {
+      const c = getExportContent(); if (c) downloadBlob(buildWordBlob(c), getFileName('doc'));
+    });
+    document.getElementById('dlExcel').addEventListener('click', () => {
+      const c = getExportContent(); if (c) downloadBlob(buildExcelBlob(c), getFileName('xlsx'));
+    });
+
+    document.getElementById('shPdf').addEventListener('click', () => {
+      const c = getExportContent(); if (c) shareFile(buildPdfBlob(c), getFileName('pdf'), 'application/pdf');
+    });
+    document.getElementById('shWord').addEventListener('click', () => {
+      const c = getExportContent(); if (c) shareFile(buildWordBlob(c), getFileName('doc'), 'application/msword');
+    });
+    document.getElementById('shExcel').addEventListener('click', () => {
+      const c = getExportContent(); if (c) shareFile(buildExcelBlob(c), getFileName('xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    });
+  </script>
+</body>
+</html>
